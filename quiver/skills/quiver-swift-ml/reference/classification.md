@@ -105,6 +105,31 @@ Conforms to: Codable, CustomStringConvertible, Equatable.
 - `let variances: [Double]` — Variance of each feature for samples in this class.
 - `let count: Int` — Number of training samples belonging to this class.
 
+## BernoulliNaiveBayes
+
+`struct BernoulliNaiveBayes` — A trained Bernoulli Naive Bayes classifier for yes/no features. Every feature value must be exactly `0.0` or `1.0`. *(since 1.7.0)*
+
+Conforms to: Classifier, Codable, CustomStringConvertible, Equatable.
+
+- `let classes: [ClassStats]` — The learned probabilities for each class, one entry per unique label, sorted by ascending label. *(since 1.7.0)*
+- `let featureCount: Int` — Number of features the model was trained on. *(since 1.7.0)*
+- `let alpha: Double` — The additive smoothing strength used during fitting. *(since 1.7.0)*
+- `static func fit(features: [[Double]], labels: [Int], alpha: Double = 1.0) -> BernoulliNaiveBayes` — Fits a Bernoulli Naive Bayes model to the given binary training data. The default `alpha` of `1.0` is Laplace smoothing. Returns: A trained `BernoulliNaiveBayes` model. *(since 1.7.0)*
+- `func predict(_ features: [[Double]]) -> [Int]` — Predicts class labels for one or more samples. Returns: An array of predicted class labels, one per sample. *(since 1.7.0)*
+- `func predictLogProbabilities(_ features: [[Double]]) -> [[Double]]` — Returns log-probabilities for each class for each sample. Returns: 2D array of log-probabilities, shape [samples × classes]. *(since 1.7.0)*
+- `func predictProbabilities(_ features: [[Double]]) -> [[Double]]` — Returns normalized posterior class probability estimates for each sample. Normalization does not make the values calibrated; Naive Bayes is often overconfident because it treats correlated features as independent evidence. Returns: 2D array of class probabilities, shape [samples × classes]. Each row sums to 1.0. *(since 1.7.0)*
+
+## BernoulliNaiveBayes.ClassStats
+
+`struct ClassStats` — Probabilities learned from the training data for a single class. *(since 1.7.0)*
+
+Conforms to: Codable, CustomStringConvertible, Equatable.
+
+- `let label: Int` — The class label this entry represents. *(since 1.7.0)*
+- `let prior: Double` — Prior probability P(class), computed as count / totalSamples. *(since 1.7.0)*
+- `let featureProbabilities: [Double]` — Smoothed probability P(feature = 1 | class) for each feature. Computed as (presentCount + alpha) / (count + 2·alpha). Always strictly between 0 and 1. *(since 1.7.0)*
+- `let count: Int` — Number of training samples belonging to this class. *(since 1.7.0)*
+
 ## Classification
 
 `struct Classification` — A group of data points sharing the same predicted class label.
