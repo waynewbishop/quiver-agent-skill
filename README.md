@@ -1,15 +1,15 @@
 # Quiver Agent Skill
 
-[![Quiver](https://img.shields.io/badge/Quiver-1.0.0–1.6.0-blue)](https://github.com/waynewbishop/quiver)
+[![Quiver](https://img.shields.io/badge/Quiver-1.0.0–1.8.0-blue)](https://github.com/waynewbishop/quiver)
 [![Swift](https://img.shields.io/badge/Swift-5.9%2B-orange)](https://swift.org)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
-[Quiver](https://github.com/waynewbishop/quiver) is a Swift package for statistics, linear algebra, and machine learning on Apple platforms. This agent skill gives your AI coding assistant a verified reference to Quiver's public API, with every signature, argument label, and deprecation from release 1.0.0 through 1.6.0. Generated code uses Quiver's exact types, handles optionals safely, and follows its conventions from the first prompt. Reviews stay scoped to the Quiver version your project actually depends on.
+[Quiver](https://github.com/waynewbishop/quiver) is a Swift package for statistics, linear algebra, and machine learning on Apple platforms. This agent skill gives your AI coding assistant a verified reference to Quiver's public API, with every signature, argument label, and deprecation from release 1.0.0 through 1.8.0. Generated code uses Quiver's exact types, handles optionals safely, and follows its conventions from the first prompt. Reviews stay scoped to the Quiver version your project actually depends on.
 
 ## Who the Skill is for
 
 - **Students** working through a course, textbook, or self-study get an AI assistant that writes correct Quiver code without guessing at signatures, so the focus stays on mathematical concepts rather than debugging invalid syntax.
-- **Educators** preparing lectures, problem sets, and course modules get generated examples and starter code that align with Quiver's canonical API — across applied linear algebra, descriptive statistics, regression, and clustering.
+- **Educators** preparing lectures, problem sets, and course modules get generated examples and starter code that align with Quiver's canonical API — across applied linear algebra, descriptive statistics, hypothesis testing, regression, and clustering.
 - **Apple-platform developers** prototyping models or integrating numerical computing into iOS, macOS, watchOS, or visionOS apps get verified API signatures, safe optional handling, and upgrade audits across releases.
 
 ## Why Use the Skill
@@ -35,7 +35,7 @@ Because Quiver builds directly on Swift's standard `Array`, general models easil
 Ask Claude to review an existing project or prepare for an upgrade, and the skill reads `Package.resolved` to determine your exact dependency version:
 
 - Restricts code generation to APIs available in your active release
-- Audits existing code for breaking changes across releases (such as `correlation(with:)` returning an optional from 1.2.5, or new `DistanceMetric` cases in 1.6.0)
+- Audits existing code for breaking changes across releases (such as `correlation(with:)` returning an optional from 1.2.5, new `DistanceMetric` cases in 1.6.0, or the stricter singular-matrix check in 1.7.0)
 - Suggests targeted fixes with before-and-after diffs
 
 ## Installation
@@ -85,7 +85,7 @@ Claude loads the skill automatically when a project depends on Quiver, or when y
 
 > "Fit a logistic regression model on these features and print the classification report."
 
-> "Check this target for any deprecated Quiver calls before we upgrade to 1.6.0."
+> "Check this target for any deprecated Quiver calls before we upgrade to 1.8.0."
 
 To invoke the skill directly or restrict Claude's focus, use the plugin-namespaced command in Claude Code:
 

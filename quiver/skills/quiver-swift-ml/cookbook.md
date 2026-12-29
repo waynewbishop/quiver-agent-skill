@@ -1,6 +1,6 @@
 # Quiver cookbook
 
-Hand-written. Each recipe compiles and runs against Quiver 1.6.0 as top-level code, such as the `main.swift` of an executable target or a playground page, and the output comments come from an actual run. Inside a function or method, the same code works unchanged. Adapt the data; keep the shape of the calls.
+Hand-written. Each recipe compiles and runs against Quiver 1.6.0 or later as top-level code, except recipes marked (1.8.0), which need Quiver 1.8.0 or later. Recipes run as top-level code, such as the `main.swift` of an executable target or a playground page, and the output comments come from an actual run (for the (1.8.0) recipes, from Quiver's own documentation, cross-checked against SciPy). Inside a function or method, the same code works unchanged. Adapt the data; keep the shape of the calls.
 
 ## Descriptive statistics
 
@@ -238,6 +238,152 @@ do {
 } catch {
     print("Could not save the runner: \(error)")
 }
+```
+
+## Comparing two groups (1.8.0)
+
+```swift
+import Quiver
+
+// Commute minutes on two routes: independent samples of different sizes.
+let oldRoute = [27.1, 22.4, 25.3, 24.8, 26.0, 23.9, 25.5, 24.1]
+let newRoute = [29.0, 31.2, 27.8, 30.5, 28.9, 32.1, 29.7]
+
+// Welch's test does not assume equal variances. Every test returns HypothesisTest?.
+if let test = oldRoute.welchTTest(against: newRoute) {
+    print(test)   // HypothesisTest: Welch t-test, t = -6.612, df = 12.62, p < 0.0001
+    print(test.rejectsNullHypothesis(at: 0.05))   // true
+}
+
+// Report the size of the difference, not just the p-value.
+if let d = oldRoute.cohensD(against: newRoute) {
+    print(d)   // ≈ -3.429 (negative: the receiver's mean is lower)
+}
+```
+
+## Before and after on the same subjects (1.8.0)
+
+```swift
+import Quiver
+
+let before = [88.0, 72.0, 95.0, 81.0, 90.0, 76.0, 84.0, 91.0]
+let after  = [90.0, 75.0, 96.0, 85.0, 89.0, 80.0, 88.0, 94.0]
+
+// Matched measurements: use the paired test, not welchTTest.
+// Differences are after[i] − before[i]; .greater asks whether scores rose.
+if let test = after.pairedTTest(against: before, alternative: .greater) {
+    print(test)   // HypothesisTest: paired t-test, t = 3.989, df = 7, p = 0.0026
+}
+if let interval = after.pairedConfidenceInterval(against: before) {
+    print(interval.lower, interval.upper)   // ≈ 1.02 ≈ 3.98 (points gained)
+}
+```
+
+## Several groups and many tests (1.8.0)
+
+```swift
+import Quiver
+
+let groups = [
+    [23.0, 25.0, 21.0, 24.0, 26.0],
+    [30.0, 28.0, 31.0, 29.0, 27.0],
+    [22.0, 20.0, 24.0, 23.0, 21.0],
+]
+if let anova = groups.oneWayANOVA(), let effect = groups.omegaSquared() {
+    print(anova)    // HypothesisTest: one-way ANOVA, F = 22.782, df = (2, 12), p < 0.0001
+    print(effect)   // ≈ 0.744
+}
+
+// Adjust a batch of p-values; the result keeps the input order.
+let pValues = [0.01, 0.04, 0.03, 0.005, 0.2, 0.8]
+if let holm = pValues.adjustedPValues(method: .holm) {
+    print(holm)   // ≈ [0.05, 0.12, 0.12, 0.03, 0.4, 0.8]
+}
+
+// Counts in a 2×2 table: chi-squared, or Fisher's exact test when counts are small.
+if let table = ContingencyTable(rowLabels: ["Treated", "Untreated"],
+                                columnLabels: ["Improved", "No change"],
+                                counts: [[8, 2], [1, 5]]),
+   let fisher = table.fisherExactTest() {
+    print(fisher)   // HypothesisTest: Fisher exact test, X = 8.000, p = 0.0350
+}
+```
+
+## Scoring probabilities with ROC and log loss (1.8.0)
+
+```swift
+import Quiver
+
+// Probabilities from a classifier, such as LogisticRegression.predictProbabilities.
+let probabilities = [0.9, 0.8, 0.7, 0.6, 0.55, 0.4, 0.3, 0.2]
+let actual = [1, 1, 0, 1, 0, 1, 0, 0]
+
+if let curve = probabilities.rocCurve(actual: actual) {
+    print(curve.auc)   // 0.8125
+    for point in curve {
+        // Chart point.falsePositiveRate against point.truePositiveRate.
+        _ = point
+    }
+}
+print(probabilities.logLoss(actual: actual))   // ≈ 0.542 (always non-negative; 0.693 is guessing)
+```
+
+## Grouped cross-validation (1.8.0)
+
+```swift
+import Quiver
+
+// Ten sessions from four users: keep each user's rows on one side of every split.
+let users = ["ana", "ana", "ben", "ben", "ben", "cy", "cy", "dee", "dee", "dee"]
+let sessions = [[3.2, 41.0], [2.8, 38.0], [5.1, 12.0], [4.7, 15.0], [5.5, 9.0],
+                [1.9, 60.0], [2.2, 55.0], [3.9, 27.0], [4.1, 24.0], [3.6, 30.0]]
+
+let folds = sessions.groupedKFoldIndices(groups: users, k: 3, seed: 7)
+for fold in folds {
+    let trainRows = fold.train.map { sessions[$0] }
+    let validationRows = fold.validation.map { sessions[$0] }
+    // Fit the scaler and the model on trainRows only, then score validationRows.
+    print(trainRows.count, validationRows.count)
+}
+```
+
+## Least squares and SVD (1.8.0)
+
+```swift
+import Quiver
+
+// Intercept column plus study hours. solve(_:) returns nil: the matrix is not square.
+let design = [[1.0, 2.0], [1.0, 4.0], [1.0, 6.0], [1.0, 8.0]]
+let scores = [65.0, 71.0, 80.0, 86.0]
+
+let fit = design.leastSquares(scores)   // does not throw
+print(fit.solution)               // ≈ [57.5, 3.6]
+print(fit.residualSumOfSquares)   // ≈ 1.8
+print(fit.isRankDeficient)        // false
+
+let ratings = [[5.0, 4.0, 1.0], [4.0, 5.0, 2.0], [1.0, 2.0, 5.0], [2.0, 1.0, 4.0]]
+let svd = ratings.singularValueDecomposed()
+if svd.converged {
+    print(svd.singularValues)                  // ≈ [10.59, 4.90, 1.39]
+    let approximation = svd.reconstructed(rank: 2)
+    print(approximation[0])                    // ≈ [4.57, 4.44, 0.97]
+}
+```
+
+## Nearest-neighbor regression (1.8.0)
+
+```swift
+import Quiver
+
+let sqft = [[1000.0], [1500.0], [2000.0], [2500.0], [3000.0]]
+let prices = [150000.0, 200000.0, 260000.0, 310000.0, 370000.0]
+
+// Takes targets:, not labels:, and does not throw.
+let model = KNearestNeighborsRegressor.fit(features: sqft, targets: prices, k: 2)
+print(model.predict([[1800.0]]))   // [230000.0], the mean of the two nearest prices
+
+let weighted = KNearestNeighborsRegressor.fit(features: sqft, targets: prices, k: 2, weight: .distance)
+print(weighted.predict([[1800.0]]))   // ≈ [236000.0]
 ```
 
 ## Saving and loading a model

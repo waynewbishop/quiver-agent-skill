@@ -166,3 +166,60 @@ Signature changed:
 New cases on `DistanceMetric`: `.chebyshev`, `.manhattan`, `.minkowski(p:)`, `.squaredEuclidean`. A `switch` over `DistanceMetric` with no `default` stops compiling. A plain `default` compiles but silently routes the new cases into it, so flag it in review.
 
 New cases on `MatrixError`: `.notSymmetric`. A `switch` over `MatrixError` with no `default` stops compiling. A plain `default` compiles but silently routes the new cases into it, so flag it in review.
+
+## 1.7.0
+
+Compatibility: Additive, with the behavior changes below. Adds `BernoulliNaiveBayes`, row iteration over `Panel`, `LogisticRegression.equation(form:)`, `Coefficients.hasIntercept`, and the t and chi-squared densities. Quiver now builds and tests on Linux and Windows.
+
+### Change — Singular matrix detection
+
+`luDecomposed()`, `determinant`, `logDeterminant`, `inverted()`, and the non-throwing inverse now compare pivots against a cutoff scaled to the matrix's largest entry instead of a fixed one. Rank-deficient matrices with large entries now throw `MatrixError.singular` (or return `nil`), and well-conditioned matrices with very small entries are no longer rejected. Code tuned to the old fixed cutoff may see different results.
+
+### Change — Models without an intercept
+
+`Coefficients` gains `hasIntercept`, defaulting to `true`, so conformances outside Quiver need no change. Models fit with `intercept: false` now print a correct `equation()` instead of labeling the first weight as an intercept, and `ResidualModel` forwards the setting.
+
+### Change — `Panel` is a `Sequence`
+
+`for row in panel` yields `Panel.Row` values. The standard `filter` and `map` therefore return arrays of `Panel.Row`; use `filtered(where:)` when a `Panel` is needed back.
+
+### Change — Stable mode ordering
+
+`mode()` returns tied values in order of first appearance, rather than an order that could change between launches.
+
+### Fixed
+
+- `GaussianNaiveBayes` description reads correctly for a single class or feature.
+- `Quiver.version` reports `"1.7.0"`.
+
+### API diff from 1.6.0
+
+Signature changed (the added `Sendable` requirement only affects custom floating-point types that are not `Sendable`):
+
+- `Array.bowleySkewness()`: `where Element: BinaryFloatingPoint` → `where Element: BinaryFloatingPoint & Sendable`
+- `Array.quartiles()`: `where Element: BinaryFloatingPoint` → `where Element: BinaryFloatingPoint & Sendable`
+- `Array.histogram(rule:)`: `func histogram(rule: BinRule) -> [(midpoint: Element, count: Int)] where Element : BinaryFloatingPoint` → `func histogram(rule: BinRule) -> [(midpoint: Element, count: Int)] where Element : BinaryFloatingPoint, Element : Sendable`
+
+Added: `BernoulliNaiveBayes` and `BernoulliNaiveBayes.ClassStats`; `Panel.Row`, `Panel.Iterator`, `Panel.makeIterator()`, `Panel.underestimatedCount`; `Distributions.t.pdf(x:df:)`, `Distributions.chiSquared.pdf(x:df:)`; `Coefficients.hasIntercept`; `LogisticRegression.EquationForm`, `LogisticRegression.equation(form:)`, `LogisticRegression.equation(variables:form:)`.
+
+## 1.8.0
+
+Compatibility: Additive, with two behavior changes. Adds hypothesis testing (`HypothesisTest` and the tests that return it), effect sizes, p-value adjustment, ROC curves and log loss, grouped cross-validation, `KNearestNeighborsRegressor`, singular value decomposition with least squares, the F distribution, and chi-squared quantiles. Nothing was removed or renamed.
+
+### Change — Correlation at extreme scales
+
+`correlation(with:)` and the other correlation functions rescale their inputs first. Values near `1e100` used to return `0.0` and values near `1e-100` used to return infinity; both now give the correct coefficient. Non-finite input still returns `nil`. Ordinary results are unchanged except for rounding.
+
+### Change — Cosine distance in nearest neighbors
+
+With `.cosine`, distances within floating-point rounding of zero now count as exact matches. Previously, with `weight: .distance`, one of several same-direction samples could dominate the vote.
+
+### Compatibility note
+
+`HypothesisTest.Kind` may gain cases in future releases. Write a `switch` over it with a `default` branch.
+
+### API diff from 1.7.0
+
+No public symbol was removed or re-signatured.
+
+Added: `HypothesisTest` (with `Kind` and `Alternative`), `PValueAdjustment`, `ROCCurve` (with `Point`), `SingularValueDecomposition`, `LeastSquaresSolution`, `KNearestNeighborsRegressor`, `Distributions.f`, `Distributions.chiSquared.quantile(p:df:)`; on `[Double]`: `tTest`, `welchTTest`, `pairedTTest`, `pairedPermutationTest`, `correlationTest`, `spearmanCorrelation`, `spearmanTest`, `cohensD(againstMean:)`, `cohensD(against:)`, `pairedCohensD`, `adjustedPValues(method:)`, `confidenceInterval(level:)`, `pairedConfidenceInterval(against:level:)`, `rocCurve`, `rocAUC`, `logLoss`; on `[[Double]]`: `oneWayANOVA()`, `omegaSquared()`, `singularValueDecomposed()`, `leastSquares(_:tolerance:)`; on `[Bool]`: `proportionTest(against:)` (two overloads); on `[Int]`: `chiSquaredTest(expectedProportions:)`; on `ContingencyTable`: `chiSquaredTest()`, `fisherExactTest(alternative:)`; on `Array`: `groupedKFoldIndices(groups:k:seed:)`; on floating-point arrays: `medianAbsoluteDeviation(scaled:)`.
